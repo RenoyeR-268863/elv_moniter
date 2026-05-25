@@ -1,0 +1,17 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(where arduino-cli.exe)",
+      "Read(//c/Users/renoy/AppData/Local/Programs/Arduino IDE/**)",
+      "Read(//c/Program Files/**)",
+      "Bash(winget install ArduinoSA.IDE.stable --accept-package-agreements --accept-source-agreements)",
+      "Bash(pio run)",
+      "Bash(where.exe pio)",
+      "Read(//c/Users/renoy/**)",
+      "Read(//c/Users/renoy/.local/bin/**)",
+      "Read(//c/Users/renoy/.platformio/penv/**)",
+      "Bash(/c/Users/renoy/AppData/Roaming/Python/Python314/Scripts/pio.exe run)",
+      "Bash(powershell -Command \"Get-PnpDevice -Class Ports -Status OK | Where-Object { $_InstanceId -match ''COM7'' } | ForEach-Object { $_PresentDeviceID }\")"
+    ]
+  }
+}

@@ -669,10 +669,6 @@ const firebaseApp = firebase.initializeApp({
 
 const db = firebase.database();
 
-function normEvent(type, data, extra = {}) {
-  return Object.assign({ type }, data, extra);
-}
-
 // ── Auth & Chart Constants ───────────────────────────────────────────────────
 const CHART_POINTS    = 200;
 const MAX_LOG_ENTRIES = 120;
@@ -718,16 +714,13 @@ function onConnected() {
 }
 
 // Listen to telemetry frames
-db.ref('telemetry').orderByKey().limitToLast(1).on('value', snap => {
+db.ref('telemetry/0').on('value', snap => {
   onConnected();
-  const rows = snap.val();
-  if (!rows) return;
-  for (const key in rows) {
-    const d = rows[key];
-    d.type = 'sample';
-    d._key = key;
-    handleMessage(d);
-  }
+  const d = snap.val();
+  if (!d) return;
+  d.type = 'sample';
+  d._key = '0';
+  handleMessage(d);
 });
 
 // Listen to heartbeats
@@ -761,6 +754,15 @@ db.ref('burst').on('child_added', snap => {
   handleMessage(d);
 });
 
+// Listen to commands/estop_ack from ESP32 (edge device acknowledged E-Stop)
+db.ref('commands/estop_ack').on('value', snap => {
+  const val = snap.val();
+  if (val && val.acknowledged) {
+    onConnected();
+    handleMessage({ type: 'estop_ack' });
+  }
+});
+
 // Listen to hw_status for connected/disconnected
 db.ref('hw_status/connected').on('value', snap => {
   const val = snap.val();
@@ -781,16 +783,16 @@ db.ref('hw_status/connected').on('value', snap => {
 function handleMessage(d) {
   switch (d.type || '') {
     case 'relay_ready':
-      addLog('ok', 'RELAY', `Ready — port: ${d.port} @ ${d.baud}`);
-      el('sb-baud').textContent = `${d.baud} baud`;
+      addLog('ok', 'FB', `System ready — ${d.baud} baud`);
+      el('sb-baud').textContent = `${d.baud || 115200} baud`;
       break;
     case 'hw_connected':
-      addLog('ok', 'HW', `ESP32 connected on ${d.port}`);
-      el('sb-conn').textContent = `ESP32 connected · ${d.port}`;
+      addLog('ok', 'HW', `Edge device connected`);
+      el('sb-conn').textContent = 'ESP32 connected';
       el('sb-dot').classList.add('connected');
       break;
     case 'hw_disconnected':
-      addLog('warn', 'HW', `Disconnected: ${d.reason}`);
+      addLog('warn', 'HW', `Edge device disconnected: ${d.reason}`);
       el('sb-conn').textContent = 'ESP32 disconnected';
       el('sb-dot').classList.remove('connected');
       break;
@@ -833,7 +835,7 @@ function handleMessage(d) {
       addLog('crit', 'ESTOP', `${d.status} — ${d.reason}`);
       break;
     case 'estop_ack':
-      addLog('info', 'CMD', 'E-Stop request acknowledged');
+      addLog('ok', 'CMD', 'E-Stop request acknowledged by edge device');
       break;
     case 'session_event': {
       const isStart = d.event === 'SESSION_START';
